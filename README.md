@@ -1,6 +1,6 @@
 # Job Searcher
 
-Ranní přehled pracovních nabídek z [Cocumy](https://www.cocuma.cz/jobs/), [jobs.cz](https://www.jobs.cz/) a [StartupJobs](https://www.startupjobs.cz/), seřazený podle shody se skills a požadavky uživatele. Inzeráty se třídí na **Pryč / Možná / Beru** a žádosti se sledují v záložce „Moje žádosti“.
+Ranní přehled pracovních nabídek z [Cocumy](https://www.cocuma.cz/jobs/), [jobs.cz](https://www.jobs.cz/), [prace.cz](https://www.prace.cz/), [StartupJobs](https://www.startupjobs.cz/) a [LinkedInu](https://www.linkedin.com/jobs/), seřazený podle shody se skills a požadavky uživatele. Inzeráty se třídí na **Pryč / Možná / Beru** a žádosti se sledují v záložce „Moje žádosti“.
 
 Běží zdarma: inzeráty stahuje GitHub Actions každé ráno, stránku hostuje GitHub Pages. Profil, třídění a žádosti jsou uložené jen v prohlížeči uživatele (se zálohou do souboru).
 
@@ -14,14 +14,18 @@ GitHub Actions (denně 3:30 UTC) → scraper/ → data/jobs.json, data/status.js
 
 - `scraper/sources/cocuma.py`: HTML seznam + detail (popis, web firmy).
 - `scraper/sources/startupjobs.py`: jejich veřejné JSON API (vyhledávání, detail, profil firmy).
-- `scraper/sources/jobscz.py`: přes Playwright (headless Chromium), protože plný web je za AWS WAF. Stahuje jen seznam výsledků, popis tvoří název a štítky.
-- `web/matching.js`: filtry a skóre shody (čisté funkce, testované).
+- `scraper/sources/jobscz.py`: přes Playwright (headless Chromium), protože plný web je za AWS WAF. Popis se doplňuje z detailu u nových inzerátů (max. 120 za běh).
+- `scraper/sources/pracecz.py`: HTML seznam + JSON-LD z detailu (popis, benefity, plat).
+- `scraper/sources/linkedin.py`: veřejné rozhraní pro nepřihlášené (jobs-guest). LinkedIn rychle omezuje počet požadavků, proto se stahuje pomalu a při odmítnutí přestane.
+- Indeed není: cz.indeed.com vrací robotům bezpečnostní kontrolu (Cloudflare) a tu aplikace neobchází.
+- `scraper/run.py`: sloučí stejný inzerát z více webů (stejný název a firma) do jednoho, ostatní označí `dup_of`.
+- `web/matching.js`: kdy se inzerát zobrazí a skóre shody (čisté funkce, testované). Zobrazí se, když sedí název pozice nebo obsahuje aspoň dva klíčové skills (váha 3). Požadavky (zmínka v textu, plat, lokalita) nic nevyřazují, jen zvyšují shodu.
 - `web/storage.js`: localStorage, export a import zálohy.
 - `web/tips.json`: obecné tipy na pohovor.
 
 ## Hledané pozice
 
-Které pozice se stahují z jobs.cz a StartupJobs, určuje `config/searches.json`. Cocuma se stahuje celá. Hledané pozice v profilu uživatele pak jen filtrují mezi staženými inzeráty. Pro novou oblast hledání je potřeba ji přidat do configu.
+Které pozice se stahují z jobs.cz, prace.cz, StartupJobs a LinkedInu, určuje `config/searches.json`. Cocuma se stahuje celá. Hledané pozice v profilu uživatele pak vybírají mezi staženými inzeráty. Pro novou oblast hledání je potřeba ji přidat do configu.
 
 ## Lokální vývoj
 

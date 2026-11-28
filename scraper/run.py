@@ -1,25 +1,27 @@
 """Spustí všechny zdroje, sloučí výsledky s minulým během a zapíše data/jobs.json a data/status.json.
 
-Použití: python -m scraper.run [--only cocuma,startupjobs,jobscz]
+Použití: python -m scraper.run [--only cocuma,startupjobs,jobscz,pracecz,linkedin]
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import traceback
+import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from scraper.http import PoliteClient
-from scraper.sources import cocuma, jobscz, startupjobs
+from scraper.sources import cocuma, jobscz, linkedin, pracecz, startupjobs
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 CONFIG = ROOT / "config" / "searches.json"
 EXPIRE_DAYS = 14
 
-SOURCES = {"cocuma": cocuma, "startupjobs": startupjobs, "jobscz": jobscz}
+SOURCES = {"cocuma": cocuma, "startupjobs": startupjobs, "jobscz": jobscz, "pracecz": pracecz, "linkedin": linkedin}
 
 
 def load_json(path: Path, default):
@@ -52,6 +54,46 @@ def merge(existing: list, fresh_by_source: dict, failed: set, today: str) -> lis
         if job["source"] in failed or job["last_seen"] >= cutoff:
             result[jid] = job
     return sorted(result.values(), key=lambda j: (j["first_seen"], j["id"]), reverse=True)
+
+
+_LEGAL = re.compile(r"[\s,]+(a\.?\s?s|s\.?\s?r\.?\s?o|spol\.?\s?s\s?r\.?\s?o|v\.?\s?o\.?\s?s|s\.?\s?e|se|inc|ltd|gmbh)\.?$")
+
+
+def _norm(text: str) -> str:
+    text = unicodedata.normalize("NFKD", (text or "").lower())
+    return "".join(c for c in text if not unicodedata.combining(c))
+
+
+def _key(job: dict) -> str:
+    company = _LEGAL.sub("", _norm((job.get("company") or {}).get("name", "")).strip())
+    title = _norm(job.get("title", ""))
+    return "".join(c for c in title if c.isalnum()) + "|" + "".join(c for c in company if c.isalnum())
+
+
+def dedupe(jobs: list) -> list:
+    """Stejný inzerát na více webech (např. jobs.cz a prace.cz) sloučí do jednoho.
+
+    Hlavní je ten, který známe nejdéle (aby se zachovalo třídění uživatele). Převezme
+    nejdelší popis ze skupiny a do pole "also" dostane odkazy na ostatní weby. Ostatní
+    zůstanou v datech s polem "dup_of" (aby se příště znovu nestahovaly) a web je skryje.
+    """
+    groups = {}
+    for job in jobs:
+        groups.setdefault(_key(job), []).append(job)
+    out = []
+    for group in groups.values():
+        group.sort(key=lambda j: (j["first_seen"], -len(j.get("description") or "")))
+        keep = {k: v for k, v in group[0].items() if k != "dup_of"}
+        others = [j for j in group[1:] if j["source"] != keep["source"]]
+        # stejný název u jednoho webu = obvykle jiné město, necháme samostatně
+        out += [{**{k: v for k, v in j.items() if k != "dup_of"}, "also": []}
+                for j in group[1:] if j["source"] == keep["source"]]
+        longest = max([keep, *others], key=lambda j: len(j.get("description") or ""))
+        keep["description"] = longest.get("description") or ""
+        keep["also"] = [{"source": j["source"], "url": j["url"]} for j in others]
+        out.append(keep)
+        out += [{**j, "dup_of": keep["id"], "also": []} for j in others]
+    return sorted(out, key=lambda j: (j["first_seen"], j["id"]), reverse=True)
 
 
 def main(argv=None) -> int:
@@ -93,6 +135,7 @@ def main(argv=None) -> int:
         client.close()
 
     jobs = merge(existing, fresh, failed, today)
+    jobs = dedupe(jobs)
     DATA.mkdir(exist_ok=True)
     (DATA / "jobs.json").write_text(
         json.dumps({"generated_at": now, "jobs": jobs}, ensure_ascii=False, indent=0), encoding="utf-8")

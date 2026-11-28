@@ -216,3 +216,14 @@ Sekce **„Tipy na pohovor“** v rozbaleném inzerátu, ve výchozím stavu sba
 - **Blokování nebo změna struktury webů.** Weby můžou zablokovat požadavky z GitHubu nebo změnit HTML a API. Zmírnění: testy na ukázkách, kontrola 0 výsledků, zobrazení stavu zdrojů, záloha přes Playwright.
 - **Podmínky použití webů.** Stahování je v malém rozsahu pro osobní potřebu jednoho uživatele, jednou denně a s pauzami.
 - **Ztráta dat v prohlížeči.** Vymazání dat prohlížeče smaže profil i tracking. Zmírnění: export zálohy a upozornění v aplikaci.
+
+## Změny 2026-11-28
+
+- Nové zdroje: **prace.cz** (HTML + JSON-LD z detailu) a **LinkedIn** (veřejné rozhraní jobs-guest, pomalu, s pojistkou při omezení požadavků). jobs.cz nově stahuje i popis z detailu.
+- **Indeed** vynechán: cz.indeed.com vrací robotům bezpečnostní kontrolu Cloudflare, kterou neobcházíme.
+- Stejný inzerát na více webech (název + firma bez právní formy) se sloučí do jednoho, karta ukáže odkazy „Stejný inzerát je i na…“.
+- Profil v2: hledané pozice, skills, **požadavky** a zakázaná slova jsou samostatné, každý seznam jde přidávat a mazat.
+  - Inzerát se zobrazí, když sedí název pozice, nebo obsahuje aspoň 2 klíčové skills (váha 3).
+  - Požadavky (typ Zmínka / Plat od / Lokalita) nic nevyřazují, jen zvyšují procento shody. Neposouditelný požadavek (plat neuveden) se nepočítá.
+  - Vyřazují jen zakázaná slova.
+- Výchozí profil: recruiterské pozice; skills LinkedIn search, Boolean search, Prescreening, Vedení pohovorů, Angličtina, Sourcing, ATS; požadavky Home office, Employer branding, HR marketing, Plat od 40 000 Kč (plný úvazek), Praha nebo remote.

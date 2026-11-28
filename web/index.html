@@ -37,7 +37,7 @@
           <button data-filter="new">Nové</button>
           <button data-filter="mozna">Možná</button>
         </div>
-        <label class="check"><input type="checkbox" id="show-all"> i mimo požadavky</label>
+        <label class="check"><input type="checkbox" id="show-all"> i ostatní pozice</label>
       </div>
       <div id="job-list"></div>
     </section>
@@ -63,30 +63,30 @@
       </div>
 
       <div class="panel">
+        <h2>Hledané pozice</h2>
+        <p class="muted">Inzerát se ukáže, když jeho název obsahuje některý z těchto výrazů. Stačí část slova („recruit“ najde Recruiter i Recruitment).</p>
+        <label class="field">Pozice <span class="muted">(oddělte čárkou)</span>
+          <input data-list="positions">
+        </label>
+      </div>
+
+      <div class="panel">
         <h2>Skills</h2>
-        <p class="muted">Synonyma oddělte čárkou. Váha určuje, jak moc skill ovlivní skóre shody.</p>
+        <p class="muted">Co uchazeč umí a na čem chce stavět. Synonyma oddělte čárkou. Váha 3 = klíčový skill: inzerát s jiným názvem pozice se ukáže, když obsahuje aspoň dva klíčové skills.</p>
         <div id="skills"></div>
         <button id="btn-add-skill" class="ghost small">+ Přidat skill</button>
       </div>
 
       <div class="panel">
         <h2>Požadavky</h2>
-        <label class="field">Hledané pozice <span class="muted">(stačí část názvu, oddělte čárkou)</span>
-          <input data-list="positions">
-        </label>
-        <label class="field">Lokality <span class="muted">(oddělte čárkou; prázdné = kdekoliv)</span>
-          <input data-list="locations">
-        </label>
-        <div class="field">Režim práce
-          <div class="checks" id="modes"></div>
-        </div>
-        <label class="field">Minimální plat (Kč měsíčně) <span class="muted">(inzeráty bez uvedeného platu se zobrazí vždy)</span>
-          <input type="number" min="0" step="1000" id="min-salary">
-        </label>
-        <div class="field">Úvazek
-          <div class="checks" id="employment"></div>
-        </div>
-        <label class="field">Zakázaná slova <span class="muted">(inzerát s nimi se nezobrazí)</span>
+        <p class="muted">Požadavky nic nevyřazují, jen zvyšují procento shody. „Zmínka“ hledá slova v textu inzerátu, „Plat od“ porovná uvedený plat za plný úvazek, „Lokalita“ místo práce. Když inzerát údaj neuvádí (třeba plat), nepočítá se ani do plusu, ani do mínusu.</p>
+        <div id="requirements"></div>
+        <button id="btn-add-req" class="ghost small">+ Přidat požadavek</button>
+      </div>
+
+      <div class="panel">
+        <h2>Vyřadit inzeráty</h2>
+        <label class="field">Zakázaná slova <span class="muted">(inzerát s nimi se nezobrazí, oddělte čárkou)</span>
           <input data-list="banned">
         </label>
       </div>

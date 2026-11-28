@@ -1,9 +1,9 @@
-import { evaluate, isNewSince, sortJobs, profilesEqual, MODES, EMPLOYMENT } from "./matching.js";
+import { evaluate, isNewSince, sortJobs, profilesEqual, REQ_KINDS } from "./matching.js";
 import { store } from "./storage.js";
 
-const SOURCE_LABEL = { cocuma: "Cocuma", jobscz: "jobs.cz", startupjobs: "StartupJobs" };
+const SOURCE_LABEL = { cocuma: "Cocuma", jobscz: "jobs.cz", startupjobs: "StartupJobs", pracecz: "prace.cz", linkedin: "LinkedIn" };
 const MODE_LABEL = { onsite: "Na místě", hybrid: "Hybrid", remote: "Remote" };
-const EMP_LABEL = { plny: "Plný úvazek", castecny: "Částečný", kontrakt: "Kontrakt / IČO" };
+const REQ_KIND_LABEL = { text: "Zmínka", salary: "Plat od", location: "Lokalita" };
 const APP_STATUS = {
   pripravuji: "Připravuji",
   odeslano: "Odesláno",
@@ -92,13 +92,13 @@ function renderJobs() {
     return;
   }
   if (!items.length) {
-    list.innerHTML = `<div class="empty">Nic tu není.${hidden && !state.showAll ? ` ${hidden} inzerátů nesplňuje požadavky, zobrazíte je přepínačem „i mimo požadavky“.` : ""}</div>`;
+    list.innerHTML = `<div class="empty">Nic tu není.${hidden && !state.showAll ? ` ${hidden} dalších inzerátů je na jiné pozice, zobrazíte je přepínačem „i ostatní pozice“.` : ""}</div>`;
     return;
   }
   const shown = items.slice(0, state.limit);
   list.innerHTML = shown.map(jobCard).join("") +
     (items.length > shown.length ? `<div class="empty"><button id="more">Zobrazit dalších ${Math.min(PAGE_SIZE, items.length - shown.length)} (zbývá ${items.length - shown.length})</button></div>` : "") +
-    (!state.showAll && hidden ? `<p class="muted" style="text-align:center">${hidden} inzerátů je skrytých, protože nesplňují požadavky.</p>` : "");
+    (!state.showAll && hidden ? `<p class="muted" style="text-align:center">${hidden} inzerátů na jiné pozice je skrytých.</p>` : "");
 }
 
 function greeting() {
@@ -145,7 +145,7 @@ function jobCard({ job, result, isNew, triage }) {
     isNew && !triage ? `<span class="flag new">Nové</span>` : "",
     triage === "mozna" ? `<span class="flag mozna">Možná</span>` : "",
     triage === "beru" ? `<span class="flag beru">V žádostech</span>` : "",
-    ...result.reasons.map((r) => `<span class="flag warn">Nesplňuje: ${esc(r)}</span>`),
+    ...result.reasons.map((r) => `<span class="flag warn">${r === "jiná pozice" ? "Jiná pozice" : "Zakázané slovo"}</span>`),
   ].join("");
 
   const missing = result.missing.slice(0, 4);
@@ -155,6 +155,11 @@ function jobCard({ job, result, isNew, triage }) {
     ...missing.map((s) => `<span class="skill miss">${esc(s)}</span>`),
     more > 0 ? `<span class="skill miss">a ${more} další</span>` : "",
   ].join("");
+  const reqs = [
+    ...result.reqMet.map((r) => `<span class="skill req ok">${esc(r)}</span>`),
+    ...result.reqMissed.map((r) => `<span class="skill req miss">bez: ${esc(r)}</span>`),
+  ].join("");
+  const also = (job.also || []).map((a) => `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(SOURCE_LABEL[a.source] || a.source)}</a>`).join(", ");
 
   const btn = (st, label) =>
     `<button class="triage ${triage === st ? "on" : ""}" data-act="triage" data-state="${st}" data-id="${esc(job.id)}" aria-pressed="${triage === st}">${label}</button>`;
@@ -163,7 +168,7 @@ function jobCard({ job, result, isNew, triage }) {
 
   return `
   <article class="job ${stateCls} ${result.pass ? "" : "failed"}">
-    <div class="score ${level}" title="Shoda s vašimi skills">
+    <div class="score ${level}" title="Shoda se skills a požadavky">
       <span class="score-num">${result.score}<small>%</small></span>
       <span class="score-meter" style="--score:${result.score / 100}"><span></span></span>
       <span class="score-label">shoda</span>
@@ -173,7 +178,8 @@ function jobCard({ job, result, isNew, triage }) {
       <a class="job-title" href="${esc(job.url)}" target="_blank" rel="noopener">${esc(job.title)}</a>
       <div class="job-company">${esc(job.company?.name || "")}</div>
       <div class="facts">${facts}</div>
-      ${skills ? `<div class="skills">${skills}</div>` : ""}
+      ${skills ? `<div class="skills" title="Skills">${skills}</div>` : ""}
+      ${reqs ? `<div class="skills" title="Požadavky">${reqs}</div>` : ""}
       <div class="job-actions">
         ${btn("pryc", "Pryč")}
         ${btn("mozna", "Možná")}
@@ -181,6 +187,7 @@ function jobCard({ job, result, isNew, triage }) {
         <span class="spacer"></span>
         <a class="open-link" href="${esc(job.url)}" target="_blank" rel="noopener">Otevřít na ${esc(SOURCE_LABEL[job.source] || "webu")}</a>
       </div>
+      ${also ? `<p class="also">Stejný inzerát je i na: ${also}</p>` : ""}
       <details data-id="${esc(job.id)}"><summary>Popis, firma a tipy na pohovor</summary><div class="detail-body"></div></details>
     </div>
   </article>`;
@@ -218,6 +225,7 @@ function aiPrompt(job, result) {
     (job.description || "").slice(0, 4000),
     "",
     `Moje skills: ${(p.skills || []).map((s) => s.name).join(", ")}`,
+    (p.requirements || []).length ? `Co hledám: ${p.requirements.map((r) => r.name).join(", ")}` : "",
     result.missing.length ? `Skills z mého profilu, které inzerát nezmiňuje: ${result.missing.join(", ")}` : "",
     "",
     "Připrav prosím: 1) 8–10 pravděpodobných otázek a jak na ně odpovědět s ohledem na moje skills, 2) co si o firmě zjistit předem, 3) co z požadavků mi může chybět a jak to na pohovoru pokrýt, 4) 3 chytré otázky, které můžu položit já.",
@@ -325,12 +333,31 @@ function renderProfile() {
       </select>
       <button class="ghost" title="Odebrat" data-act="del-skill" data-i="${i}">✕</button>
     </div>`).join("");
+  $("#requirements").innerHTML = (p.requirements || []).map((r, i) => `
+    <div class="req-row">
+      <input placeholder="Požadavek" value="${esc(r.name)}" data-req="name" data-i="${i}">
+      <select data-req="kind" data-i="${i}" title="Jak se požadavek posuzuje">
+        ${REQ_KINDS.map((k) => `<option value="${k}" ${r.kind === k ? "selected" : ""}>${REQ_KIND_LABEL[k]}</option>`).join("")}
+      </select>
+      <div class="req-value">${reqValueInputs(r, i)}</div>
+      <select data-req="level" data-i="${i}">
+        ${[[1, "Váha 1"], [2, "Váha 2"], [3, "Váha 3"]].map(([v, l]) => `<option value="${v}" ${Number(r.level) === v ? "selected" : ""}>${l}</option>`).join("")}
+      </select>
+      <button class="ghost" title="Odebrat" data-act="del-req" data-i="${i}">✕</button>
+    </div>`).join("");
   document.querySelectorAll("[data-list]").forEach((el) => (el.value = (p[el.dataset.list] || []).join(", ")));
-  $("#min-salary").value = p.minSalary || "";
-  $("#modes").innerHTML = MODES.map((m) => `<label><input type="checkbox" data-mode="${m}" ${p.modes?.includes(m) ? "checked" : ""}> ${MODE_LABEL[m]}</label>`).join("");
-  $("#employment").innerHTML = EMPLOYMENT.map((e) => `<label><input type="checkbox" data-emp="${e}" ${p.employment?.includes(e) ? "checked" : ""}> ${EMP_LABEL[e]}</label>`).join("") +
-    `<span class="muted">(nic nezaškrtnuto = jakýkoliv)</span>`;
   renderProfileState();
+}
+
+function reqValueInputs(r, i) {
+  if (r.kind === "salary") {
+    return `<input type="number" min="0" step="1000" placeholder="Kč měsíčně" value="${esc(r.min || "")}" data-req="min" data-i="${i}">`;
+  }
+  if (r.kind === "location") {
+    return `<input placeholder="Místa, oddělená čárkou" value="${esc((r.places || []).join(", "))}" data-req="places" data-i="${i}">
+      <label class="check"><input type="checkbox" data-req="remoteOk" data-i="${i}" ${r.remoteOk ? "checked" : ""}> i remote</label>`;
+  }
+  return `<input placeholder="Synonyma, oddělená čárkou" value="${esc((r.aliases || []).join(", "))}" data-req="aliases" data-i="${i}">`;
 }
 
 function renderProfileState() {
@@ -416,6 +443,7 @@ function bindEvents() {
         break;
       }
       case "del-skill": state.profile.skills.splice(Number(el.dataset.i), 1); profileChanged({ rerenderProfile: true }); break;
+      case "del-req": state.profile.requirements.splice(Number(el.dataset.i), 1); profileChanged({ rerenderProfile: true }); break;
     }
   });
 
@@ -437,14 +465,19 @@ function bindEvents() {
       if (t.dataset.skill === "aliases") s.aliases = splitList(t.value);
       else if (t.dataset.skill === "level") s.level = Number(t.value);
       else s.name = t.value.trim();
+    } else if (t.dataset.req) {
+      const r = p.requirements[Number(t.dataset.i)];
+      const f = t.dataset.req;
+      if (f === "aliases" || f === "places") r[f] = splitList(t.value);
+      else if (f === "level" || f === "min") r[f] = Number(t.value) || 0;
+      else if (f === "remoteOk") r.remoteOk = t.checked;
+      else if (f === "kind") {
+        r.kind = t.value;
+        profileChanged({ rerenderProfile: true });
+        return;
+      } else r.name = t.value.trim();
     } else if (t.dataset.list) {
       p[t.dataset.list] = splitList(t.value);
-    } else if (t.id === "min-salary") {
-      p.minSalary = Number(t.value) || 0;
-    } else if (t.dataset.mode) {
-      p.modes = MODES.filter((m) => $(`[data-mode="${m}"]`).checked);
-    } else if (t.dataset.emp) {
-      p.employment = EMPLOYMENT.filter((x) => $(`[data-emp="${x}"]`).checked);
     } else return;
     profileChanged();
   });
@@ -454,8 +487,16 @@ function bindEvents() {
     const inputs = document.querySelectorAll('[data-skill="name"]');
     inputs[inputs.length - 1]?.focus();
   });
+  $("#btn-add-req").addEventListener("click", () => {
+    state.profile.requirements = state.profile.requirements || [];
+    state.profile.requirements.push({ name: "", kind: "text", aliases: [], level: 2 });
+    profileChanged({ rerenderProfile: true });
+    const inputs = document.querySelectorAll('[data-req="name"]');
+    inputs[inputs.length - 1]?.focus();
+  });
   $("#btn-save-default").addEventListener("click", () => {
     state.profile.skills = state.profile.skills.filter((s) => s.name);
+    state.profile.requirements = (state.profile.requirements || []).filter((r) => r.name);
     store.saveAsDefault(state.profile);
     renderProfile();
     toast("Uloženo jako výchozí nastavení");
@@ -498,7 +539,7 @@ async function init() {
   bindEvents();
   state.prevDay = store.registerVisit(today());
   const [jobs, status, tips] = await Promise.all([loadJson("jobs.json"), loadJson("status.json"), loadJson("tips.json", [""])]);
-  state.jobs = jobs?.jobs || [];
+  state.jobs = (jobs?.jobs || []).filter((j) => !j.dup_of);
   state.status = status || {};
   state.tips = tips || { categories: [] };
   renderStatus();

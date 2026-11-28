@@ -171,6 +171,10 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ink); }
 .skill { font-size: 13px; border-radius: 999px; padding: 2px 10px; }
 .skill.ok { background: var(--beru-soft); color: var(--beru); font-weight: 700; }
 .skill.miss { color: var(--ink-soft); box-shadow: inset 0 0 0 1px var(--rule); }
+.skill.req { border-radius: 6px; }
+.skill.req.ok { background: #e3ebfb; color: var(--nove); }
+.also { font-size: 14px; color: var(--ink-soft); }
+.also a { color: inherit; }
 
 /* Třídění: tři velká tlačítka */
 .job-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; align-items: center; }
@@ -222,7 +226,10 @@ summary { cursor: pointer; color: var(--nove); font-size: 15px; }
 .checks { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 8px; font-weight: 400; }
 .checks label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
 .skill-row { display: grid; grid-template-columns: 1.2fr 2fr 104px 40px; gap: 8px; margin-bottom: 8px; }
-.skill-row button { padding: 0; color: var(--ink-soft); }
+.skill-row button, .req-row button { padding: 0; color: var(--ink-soft); }
+.req-row { display: grid; grid-template-columns: 1.5fr 118px 2fr 96px 40px; gap: 8px; margin-bottom: 8px; align-items: center; }
+.req-row .req-value { display: flex; gap: 10px; align-items: center; }
+.req-row .req-value .check { white-space: nowrap; font-size: 14px; }
 
 .empty { text-align: center; color: var(--ink-soft); padding: 48px 0; }
 .toast {
@@ -240,6 +247,16 @@ summary { cursor: pointer; color: var(--nove); font-size: 15px; }
   .job-actions .spacer { display: none; }
   .open-link { width: 100%; }
   .skill-row { grid-template-columns: 1fr 1fr; }
+  .req-row {
+    grid-template-columns: 1fr 1fr 40px;
+    grid-template-areas: "name name del" "kind level level" "value value value";
+    padding-bottom: 10px; border-bottom: 1px solid var(--rule); margin-bottom: 10px;
+  }
+  .req-row > :nth-child(1) { grid-area: name; }
+  .req-row > :nth-child(2) { grid-area: kind; }
+  .req-row > :nth-child(3) { grid-area: value; }
+  .req-row > :nth-child(4) { grid-area: level; }
+  .req-row > :nth-child(5) { grid-area: del; }
   .app-grid { grid-template-columns: 1fr; }
   .profile-bar { top: 104px; }
 }

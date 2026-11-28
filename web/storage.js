@@ -1,25 +1,28 @@
 // Uložení dat v prohlížeči (localStorage) a záloha do souboru.
 
 const PREFIX = "jobsearcher:v1:";
-const KEYS = ["profileDefault", "profileWorking", "triage", "applications", "lastDay", "prevDay"];
+// Profil v2 (skills + požadavky jako samostatné seznamy). Starý profil v1 se ignoruje.
+const KEYS = ["profileDefault2", "profileWorking2", "triage", "applications", "lastDay", "prevDay"];
 
 export const DEFAULT_PROFILE = {
-  positions: ["recruit", "nábor", "talent", "sourcer", "personalist", "HR specialist", "HR generalist", "HR business partner", "HR manažer", "HR manager"],
-  locations: ["Praha"],
-  modes: ["onsite", "hybrid", "remote"],
-  minSalary: 0,
-  employment: ["plny"],
-  banned: [],
+  positions: ["recruit", "talent acquisition", "talent specialist", "talent partner", "talent sourc", "sourcer", "nábor", "headhunt"],
   skills: [
-    { name: "Nábor", aliases: ["recruitment", "recruiting", "hiring", "výběrová řízení"], level: 3 },
-    { name: "Sourcing", aliases: ["active sourcing", "headhunting", "přímé oslovování"], level: 2 },
-    { name: "LinkedIn Recruiter", aliases: ["LinkedIn"], level: 2 },
-    { name: "ATS", aliases: ["Teamio", "Greenhouse", "Workable", "Recruitee", "Lever"], level: 2 },
-    { name: "Pohovory", aliases: ["interview", "interviewing", "behaviorální pohovor"], level: 2 },
-    { name: "Employer branding", aliases: ["employer brand"], level: 1 },
-    { name: "Onboarding", aliases: [], level: 1 },
-    { name: "Angličtina", aliases: ["English", "AJ"], level: 1 },
+    { name: "LinkedIn search", aliases: ["LinkedIn Recruiter", "LinkedIn sourcing", "vyhledávání na LinkedInu", "LinkedIn Talent"], level: 3 },
+    { name: "Boolean search", aliases: ["boolean", "booleovské vyhledávání", "x-ray"], level: 3 },
+    { name: "Prescreening", aliases: ["pre-screening", "screening", "předvýběr", "telefonický pohovor"], level: 2 },
+    { name: "Vedení pohovorů", aliases: ["pohovor", "pohovory", "vedení pohovorů", "interviewing", "conducting interviews", "behaviorální"], level: 3 },
+    { name: "Angličtina", aliases: ["English", "AJ", "anglický jazyk", "anglicky"], level: 2 },
+    { name: "Sourcing", aliases: ["active sourcing", "headhunting", "přímé oslovování", "direct search"], level: 2 },
+    { name: "ATS", aliases: ["Teamio", "Greenhouse", "Workable", "Recruitee", "Lever", "SmartRecruiters"], level: 1 },
   ],
+  requirements: [
+    { name: "Home office", kind: "text", aliases: ["home office", "homeoffice", "práce z domova", "z domova", "remote", "hybrid", "hybridní", "work from home"], level: 3 },
+    { name: "Employer branding", kind: "text", aliases: ["employer brand", "EVP", "značka zaměstnavatele"], level: 1 },
+    { name: "HR marketing", kind: "text", aliases: ["recruitment marketing", "náborový marketing", "náborové kampaně"], level: 1 },
+    { name: "Plat od 40 000 Kč", kind: "salary", min: 40000, level: 2 },
+    { name: "Praha nebo remote", kind: "location", places: ["Praha", "Prague"], remoteOk: true, level: 3 },
+  ],
+  banned: [],
 };
 
 function read(key, fallback) {
@@ -38,18 +41,18 @@ function write(key, value) {
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
 export const store = {
-  defaultProfile: () => read("profileDefault", clone(DEFAULT_PROFILE)),
+  defaultProfile: () => read("profileDefault2", clone(DEFAULT_PROFILE)),
   workingProfile() {
-    return read("profileWorking", null) || this.defaultProfile();
+    return read("profileWorking2", null) || this.defaultProfile();
   },
-  setWorking: (p) => write("profileWorking", p),
+  setWorking: (p) => write("profileWorking2", p),
   saveAsDefault(p) {
-    write("profileDefault", p);
-    write("profileWorking", p);
+    write("profileDefault2", p);
+    write("profileWorking2", p);
   },
   resetToDefault() {
     const d = this.defaultProfile();
-    write("profileWorking", d);
+    write("profileWorking2", d);
     return clone(d);
   },
 
@@ -84,7 +87,7 @@ export const store = {
   },
 
   exportAll() {
-    const out = { app: "job-searcher", version: 1, exported_at: new Date().toISOString() };
+    const out = { app: "job-searcher", version: 2, exported_at: new Date().toISOString() };
     for (const k of KEYS) out[k] = read(k, null);
     return out;
   },

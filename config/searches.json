@@ -1,4 +1,4 @@
 {
-  "_poznamka": "Hledané pozice pro jobs.cz a StartupJobs. Cocuma se stahuje celá.",
-  "searches": ["Recruiter", "Talent Acquisition", "Náborář", "Personalista", "HR specialista"]
+  "_poznamka": "Hledané výrazy pro jobs.cz, prace.cz, StartupJobs a LinkedIn. Cocuma se stahuje celá. Výraz 'Recruitment' najde i Recruitment Specialist/Consultant.",
+  "searches": ["Recruiter", "Recruitment", "Talent Acquisition", "Talent Specialist", "Náborář", "Sourcer"]
 }
