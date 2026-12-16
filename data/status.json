@@ -1,33 +1,33 @@
 {
   "cocuma": {
-    "at": "2026-12-15T23:31:22+00:00",
+    "at": "2026-12-16T14:40:03+00:00",
     "ok": true,
-    "count": 214,
+    "count": 210,
     "error": null
   },
   "startupjobs": {
-    "at": "2026-12-15T23:31:22+00:00",
+    "at": "2026-12-16T14:40:03+00:00",
     "ok": true,
-    "count": 147,
+    "count": 148,
     "error": null
   },
   "jobscz": {
-    "at": "2026-12-15T23:31:22+00:00",
-    "ok": false,
-    "count": 249,
-    "error": "zdroj nevrátil žádné inzeráty (změnila se struktura webu?)",
-    "last_ok": "2026-12-14T19:48:21+00:00"
+    "at": "2026-12-16T14:40:03+00:00",
+    "ok": true,
+    "count": 250,
+    "error": null
   },
   "pracecz": {
-    "at": "2026-12-15T23:31:22+00:00",
+    "at": "2026-12-16T14:40:03+00:00",
     "ok": true,
-    "count": 182,
+    "count": 185,
     "error": null
   },
   "linkedin": {
-    "at": "2026-12-15T23:31:22+00:00",
-    "ok": true,
+    "at": "2026-12-16T14:40:03+00:00",
+    "ok": false,
     "count": 27,
-    "error": null
+    "error": "zdroj nevrátil žádné inzeráty (změnila se struktura webu?)",
+    "last_ok": "2026-12-15T23:31:22+00:00"
   }
 }
